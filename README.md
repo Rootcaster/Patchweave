@@ -4,6 +4,8 @@
 
 **English** · [Français](README.fr.md) · [Deutsch](README.de.md)
 
+[Website](https://rootcaster.github.io/Patchweave/) · [Download](https://github.com/Rootcaster/Patchweave/releases)
+
 Patchweave puts **your own pictures on the clothes of your Final Fantasy XIV mods**: a logo on a shirt, a drawing on a sleeve, a patch on a jacket. Give it a picture file, drag it on the garment, and it creates a new Penumbra pack (`.pmp`) with every size of your body. You do not need Blender or any 3D knowledge.
 
 > [!WARNING]
