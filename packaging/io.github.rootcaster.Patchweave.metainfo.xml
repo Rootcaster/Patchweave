@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.rootcaster.Patchweave</id>
+  <name>Patchweave</name>
+  <summary>Put your own pictures on the garments of your FFXIV mods</summary>
+  <summary xml:lang="fr">Pose tes images sur les vêtements de tes mods FFXIV</summary>
+  <summary xml:lang="de">Setzt deine eigenen Bilder auf die Kleidung deiner FFXIV-Mods</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.rootcaster"><name>RootCaster</name></developer>
+  <description><p>Puts pictures (PNG, JPEG, WebP, BMP or GIF) on the garments of a Penumbra mod, for every size of the chosen body, with a 3D preview, and creates a new pack. Still in development.</p></description>
+  <launchable type="desktop-id">io.github.rootcaster.Patchweave.desktop</launchable>
+  <url type="homepage">https://github.com/Rootcaster/Patchweave</url>
+  <url type="bugtracker">https://github.com/Rootcaster/Patchweave/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-28" type="stable"/>
+  </releases>
+</component>

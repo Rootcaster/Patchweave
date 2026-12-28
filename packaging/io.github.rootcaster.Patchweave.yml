@@ -1,0 +1,33 @@
+# Wraps the dist/patchweave folder built by PyInstaller
+app-id: io.github.rootcaster.Patchweave
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: patchweave
+# the old flatpak-builder of Ubuntu 22.04 cannot find this tool in the 25.08 SDK
+appstream-compose: false
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # read the game and the mods wherever they are, write the new pack. No internet access.
+  - --filesystem=host
+build-options:
+  no-debuginfo: true
+  strip: false
+modules:
+  - name: patchweave
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib /app/bin && cp -r patchweave /app/lib/patchweave && ln -s /app/lib/patchweave/patchweave /app/bin/patchweave
+      - install -Dm644 -t /app/share/applications io.github.rootcaster.Patchweave.desktop
+      - install -Dm644 -t /app/share/metainfo io.github.rootcaster.Patchweave.metainfo.xml
+      - install -Dm644 patchweave.png /app/share/icons/hicolor/256x256/apps/io.github.rootcaster.Patchweave.png
+      - install -Dm644 patchweave.svg /app/share/icons/hicolor/scalable/apps/io.github.rootcaster.Patchweave.svg
+    sources:
+      - {type: dir, path: ../dist/patchweave, dest: patchweave}
+      - {type: file, path: io.github.rootcaster.Patchweave.desktop}
+      - {type: file, path: io.github.rootcaster.Patchweave.metainfo.xml}
+      - {type: file, path: patchweave.png}
+      - {type: file, path: ../patchweave/patchweave.svg}

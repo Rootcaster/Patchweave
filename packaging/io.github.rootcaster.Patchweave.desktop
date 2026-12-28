@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Patchweave
+Comment=Put your own pictures on the garments of your FFXIV mods
+Comment[fr]=Pose tes images sur les vêtements de tes mods FFXIV
+Comment[de]=Setzt deine eigenen Bilder auf die Kleidung deiner FFXIV-Mods
+Exec=patchweave %f
+Icon=io.github.rootcaster.Patchweave
+Categories=Graphics;3DGraphics;
+Terminal=false

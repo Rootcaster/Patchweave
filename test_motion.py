@@ -1,0 +1,61 @@
+import os
+import struct
+import unittest
+from unittest.mock import Mock, patch
+import numpy as np
+from patchweave import language, motion
+
+
+def skeleton(bones, T, S=None):
+    """A made-up skeleton: nothing of the game is needed here."""
+    s = motion.Skeleton.__new__(motion.Skeleton); s.race = 'c0201'; s.names = [n for n, _ in bones]; s.index = {n: i for i, n in enumerate(s.names)}; s.parents = [p for _, p in bones]
+    s.T = np.array(T, float); s.R = np.tile([0., 0, 0, 1], (len(bones), 1)); s.S = np.ones((len(bones), 3)) if S is None else np.array(S, float); s.rest = s.world(s.T[None], s.R[None], s.S[None])[0]; s.back = np.linalg.inv(s.rest); s.clips = {}; return s
+
+
+BONES = skeleton([('j_kosi', -1), ('j_asi_a_l', 0), ('j_asi_e_l', 1), ('j_hito_b_l', 0), ('j_ude_a_l', 0)], [[0, 1, 0], [.1, 0, 0], [0, -.9, 0], [.5, 0, 0], [.2, .4, 0]])
+QUARTER = [0, 0, np.sqrt(.5), np.sqrt(.5)]       # a quarter turn around z
+
+
+class Motion(unittest.TestCase):
+    def setUp(self): self.addCleanup(language.choose, language.code()); language.choose('en')
+
+    def test_packed_rotations(self):
+        q = np.random.default_rng(1).normal(size=(200, 4)); q /= np.linalg.norm(q, axis=1, keepdims=True); same = lambda r, e: self.assertLess((1 - np.abs((r * q).sum(1))).max(), e)
+        def on_40(q): i = int(np.abs(q).argmax()); c = [round(x * 2895 + 2047) for k, x in enumerate(q) if k != i]; return (c[0] | c[1] << 12 | c[2] << 24 | i << 36 | int(q[i] < 0) << 38).to_bytes(5, 'little')
+        def on_48(q): i = int(np.abs(q).argmax()); c = [round(x * 23169 + 16383) for k, x in enumerate(q) if k != i]; return struct.pack('<3H', c[0] | (i & 1) << 15, c[1] | (i >> 1) << 15, c[2] | int(q[i] < 0) << 15)
+        same(motion._packed(1, b''.join(map(on_40, q))), 1e-6); same(motion._packed(2, b''.join(map(on_48, q))), 1e-8); same(motion._packed(5, q.astype('<f4').tobytes()), 1e-7)
+        with self.assertRaises(ValueError): motion._packed(3, b'123')
+
+    def test_curves(self):
+        U = [0, 0, 0, 0, 4, 9, 9, 9, 9]; M = motion._curve(4, 3, U, range(10)); np.testing.assert_allclose(M.sum(1), 1); self.assertTrue((M >= 0).all()); np.testing.assert_allclose(M[[0, -1]][:, [0, -1]], np.eye(2))
+        np.testing.assert_allclose(motion._curve(2, 1, [0, 0, 5, 10, 10], [0, 5, 7.5, 10]) @ [0., 10., 20.], [0, 10, 15, 20])
+
+    def test_bones_carry_their_children(self):
+        s = BONES; R = np.array(s.R); R[1] = QUARTER; W = s.world(s.T[None], R[None], s.S[None])[0]; np.testing.assert_allclose(W[2, :3, 3], [1., 1, 0], atol=1e-12)       # the leg is raised: the foot goes with it
+        S = np.array(s.S); S[1] = 2; W = s.world(s.T[None], s.R[None], S[None])[0]; np.testing.assert_allclose(W[2, :3, 3], [.1, .1, 0], atol=1e-12); np.testing.assert_allclose(np.diag(W[2])[:3], 2)       # a larger bone does not push its children away
+
+    def test_points_follow_the_weights(self):
+        s = BONES; R = np.array(s.R); R[1] = QUARTER; M = (s.world(s.T[None], R[None], s.S[None]) @ s.back)[0, :, :3].astype('f4')
+        m = motion.Moving([[.1, .1, 0], [0, 1, 0], [.1, .1, 0]], [[1, 0, 0]] * 3, ['j_asi_a_l', 'j_kosi'], [[2, 0], [0, 1], [1, 1]], s); P, N = m.at(M)
+        np.testing.assert_allclose(P, [[1, 1, 0], [0, 1, 0], [.55, .55, 0]], atol=1e-6); np.testing.assert_allclose(N, [[0, 1, 0], [1, 0, 0], [np.sqrt(.5), np.sqrt(.5), 0]], atol=1e-6)
+        P, _ = m.at(np.tile(np.eye(4)[:3], (5, 1, 1)).astype('f4')); np.testing.assert_allclose(P, m.P[:, :3])
+
+    def test_bones_that_the_game_does_not_know(self):
+        names = ['j_asi_a_l', 'j_ude_a_l', 'ex_top_a', 'ex_alone']; W = np.array([[.5, 0, .5, 0], [0, .1, .9, 0], [.4, 0, .6, 0], [0, 0, 0, 1]])
+        for b, o in (('iv_asi_hito_a_l', 'j_asi_e_l'), ('iv_hito_c_l', 'j_hito_b_l'), ('iv_daitai_phys_l', 'j_asi_a_l'), ('iv_nitoukin_l', 'j_ude_a_l'), ('ya_shiri_phys_l', 'j_kosi'), ('ex_top_a', 'j_asi_a_l'), ('ex_alone', 'j_kosi')): self.assertEqual(motion.carrier(b, W, names, BONES), o, b)
+
+    def test_names_are_translated(self):
+        from patchweave.texts import TEXTS
+        for t, _, _ in motion.MOVES: self.assertIn(t, TEXTS)
+
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM') == 'offscreen', 'offscreen Qt')
+    def test_window_without_the_game(self):
+        from patchweave import interface as ui
+        app = ui.QApplication.instance() or ui.application('en'); w = ui.MainWindow(); self.assertEqual(w.c_move.count(), len(motion.MOVES) + 1); self.assertFalse(w.b_move.isEnabled()); self.assertFalse(w.s_move.isEnabled())
+        w.c_move.setCurrentIndex(2); w.choose_move(); self.assertIsNone(w.moving); w.s_move.setValue(300); w.forget_moves(); self.assertEqual(w.c_move.currentIndex(), 0)       # no outfit: nothing happens
+        said = []; w.p = Mock(edits=[], pos=0); w.X = {}; w.show_error = lambda m, d='': said.append(m); jobs = []; w.run_job = lambda f, completed, failed=None, **k: jobs.append((f, failed)); w.shape_name = lambda: 'x'; w.skeletons = lambda: ('c0201', 'c0201'); w.c_move.setCurrentIndex(2); w.choose_move()
+        with patch.object(motion.Skeleton, 'known', {}), patch.object(motion.sqpack, 'read', lambda p: None), patch.object(motion.sqpack, 'ROOT', '/nowhere/'), self.assertRaisesRegex(ValueError, 'game folder') as e: jobs[0][0](None)
+        jobs[0][1](str(e.exception), ''); self.assertEqual(len(said), 1); self.assertEqual(w.c_move.currentIndex(), 0); self.assertIsNone(w.moving); w.p = None; w.close()
+
+
+if __name__ == '__main__': unittest.main()
