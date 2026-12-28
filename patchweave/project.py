@@ -94,6 +94,7 @@ def look(q, folds=None):
 
 # ---------- project
 class Project:
+    name = ''       # given by the user to a copy of a project
     def __init__(self, pack_path, body, places, member=None, pack=None):
         self.pack = pack or Pack(pack_path, member); self.pack_path = str(pack_path); self.pack.choose(tuple(body), places); self.body = tuple(body); self.edits = []; self.pos = 0; self.exports = []; self.file_path = None; self.T = None
         if not self.pack.options: raise ValueError(txt('Keep at least one garment.'))
@@ -151,13 +152,13 @@ class Project:
             b = re.sub(r'[^\w +-]+', ' ', self.pack.title).strip()[:60] or 'outfit'; f = config.PROJECTS / f'{b}.json'; n = 2
             while f.exists(): f = config.PROJECTS / f'{b} {n}.json'; n += 1
             self.file_path = f
-        o = self.pack.options; d = dict(version=config.VERSION, title=self.pack.title, source=self.pack_path, member=self.pack.internal, body=self.body, places=list(o), shown={p: o[p][i]['title'] for p, i in self.choice.items()}, edits=self.edits[:self.pos], redo=self.edits[self.pos:], exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
+        o = self.pack.options; d = dict(version=config.VERSION, title=self.pack.title, name=self.name, source=self.pack_path, member=self.pack.internal, body=self.body, places=list(o), shown={p: o[p][i]['title'] for p, i in self.choice.items()}, edits=self.edits[:self.pos], redo=self.edits[self.pos:], exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
         config.write_whole(self.file_path, lambda w: w.write(json.dumps(d, ensure_ascii=False).encode())); return self.file_path
     @classmethod
     def open_project(c, file_path, say=lambda x: None):
         d = json.loads(Path(file_path).read_text(encoding='utf-8'))
         if not Path(d['source']).exists(): raise FileNotFoundError(2, txt('The original pack was moved or deleted'), d['source'])
-        s = c(d['source'], tuple(d['body']), d['places'], d.get('member')); s.edits = d['edits'] + d.get('redo', []); s.pos = len(d['edits']); s.exports = d.get('exports', []); s.file_path = Path(file_path)
+        s = c(d['source'], tuple(d['body']), d['places'], d.get('member')); s.edits = d['edits'] + d.get('redo', []); s.pos = len(d['edits']); s.exports = d.get('exports', []); s.file_path = Path(file_path); s.name = d.get('name', '')
         for p, t in d.get('shown', {}).items(): s.choice.update({p: i for i, o in enumerate(s.pack.options.get(p, [])) if o['title'] == t})
         s.T = s.outfit(s.shape()); return s
     def body_name(self): return self.body[1] or txt('pictures')

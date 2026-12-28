@@ -8,7 +8,7 @@ from . import own, renderer
 BACKDROP = (.177, .184, .235)
 
 
-RUB = 'smooth_brush', *own.BRUSHES       # brushes that follow the mouse on the fabric
+RUB = 'smooth_brush', 'restore_brush', *own.BRUSHES       # brushes that follow the mouse on the fabric
 class Viewer(QOpenGLWidget):
     spot_clicked = Signal(str, int, object); moved = Signal(); pulled = Signal(object, object, bool); rubbed = Signal(object, bool)
     def __init__(self, heading, cam, ratio=1.):

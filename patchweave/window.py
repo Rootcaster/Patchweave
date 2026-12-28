@@ -153,8 +153,24 @@ class Window(Movement, QMainWindow):
         for f in fs:
             try: d = json.loads(f.read_text(encoding='utf-8'))
             except ValueError: continue
-            c = QFrame(); c.setObjectName('c'); n = len(d['edits']); packs = project.created_packs(d); c.setLayout(row(column(label(f'<b>{d['title']}</b>', folded=False), label(' · '.join((d['date'], txt(own.SAY.get('edit', '{n} correction') if n < 2 else own.SAY.get('edits', '{n} corrections'), n=n), txt('{n} pack created' if len(d['exports']) < 2 else '{n} packs created', n=len(d['exports'])) if d.get('exports') else txt('no pack yet'))), 's', False), gap=2), None, make_button('Remove from the list', lambda f=f, t=d['title']: self.remove_outfit(f, t), help_text='Your files are not touched.'), *([make_button(own.SAY['delete_pack'], lambda f=f, l=packs: self.delete_packs(f, l), help_text=own.SAY['delete_hint'])] if packs else []), make_button('I saw a problem in game' if d.get('exports') else 'Continue', lambda f=f: self.open_project(f)))); self.recent.addWidget(c)
+            c = QFrame(); c.setObjectName('c'); n = len(d['edits']); packs = project.created_packs(d); name = d.get('name') or d['title']
+            packs_text = txt('{n} pack created' if len(d['exports']) < 2 else '{n} packs created', n=len(d['exports'])) if d.get('exports') else txt('no pack yet')
+            words = column(label(f'<b>{escape(name)}</b>'), label(' · '.join((d['date'], txt(own.SAY.get('edit', '{n} correction') if n < 2 else own.SAY.get('edits', '{n} corrections'), n=n), packs_text)), 's'), gap=2)
+            first = row(words, make_button('I saw a problem in game' if d.get('exports') else 'Continue', lambda f=f: self.open_project(f))); first.setStretch(0, 1)
+            others = [make_button('Duplicate', lambda f=f, t=name: self.duplicate_outfit(f, t), help_text='To try other corrections without changing this project.'), make_button('Remove from the list', lambda f=f, t=name: self.remove_outfit(f, t), help_text='Your files are not touched.')]
+            if packs: others.append(make_button(own.SAY['delete_pack'], lambda f=f, l=packs: self.delete_packs(f, l), help_text=own.SAY['delete_hint']))
+            c.setLayout(column(first, row(*others, None), margin=12, gap=8)); self.recent.addWidget(c)
         self.recent.addStretch(1); self.go_to(self.p_home); QTimer.singleShot(0, self.offer_update)
+    def duplicate_outfit(self, f, title):
+        """A second project with the same corrections. The packs already created stay with the first one."""
+        t, ok = QInputDialog.getText(self, txt('Duplicate'), txt('Name of the copy:'), text=txt('{title} (copy)', title=title))
+        if not ok: return
+        try:
+            d = json.loads(f.read_text(encoding='utf-8')); d.update(name=t.strip()[:80] or txt('{title} (copy)', title=title), exports=[], date=time.strftime('%Y-%m-%d %H:%M')); b = re.sub(r' \d+$', '', f.stem); n = 2
+            while (g := f.with_name(f'{b} {n}.json')).exists(): n += 1
+            config.write_whole(g, lambda o: o.write(json.dumps(d, ensure_ascii=False).encode()))
+        except (OSError, ValueError) as e: return self.show_error(txt('This project could not be duplicated: {reason}', reason=e))
+        self.show_home()
     def remove_outfit(self, f, title):
         b = QMessageBox(QMessageBox.Question, NAME, txt('Remove <b>{title}</b> from the list?', title=escape(title)), parent=self); b.setInformativeText(txt(own.SAY['removed'])); ok = b.addButton(txt('Remove'), QMessageBox.AcceptRole); b.addButton(txt('Cancel'), QMessageBox.RejectRole); self.dialog = b; b.exec()
         if b.clickedButton() is not ok: return
@@ -236,8 +252,8 @@ class Window(Movement, QMainWindow):
         self.panel.verticalScrollBar().setValue(0)
         self.p = p; self.sel = None; self.textured = False; self.b_references.setChecked(True); self.b_textures.setChecked(False); self.tool = None; self.tmp = None; self.hidden_items = set(); self.v2.point = None; self.v2.brush = None; self.setWindowTitle(NAME + ' · ' + p.pack.title)
         for (l, c), names in zip(self.sizes, self.size_names(p)): c.blockSignals(True); c.clear(); c.addItems(menu_order(names)); c.setVisible(len(names) > 1); l.setVisible(len(names) > 1); c.blockSignals(False)
-        self.project_name.setText(self.fontMetrics().elidedText(p.pack.title, Qt.ElideRight, 230))
-        self.project_name.setToolTip(p.pack.title)
+        self.project_name.setText(self.fontMetrics().elidedText(p.name or p.pack.title, Qt.ElideRight, 230))
+        self.project_name.setToolTip(p.name or p.pack.title)
         self.fill_side()
         self.panel.show()
         self.l_info.setText(txt(own.SAY['start']))
@@ -332,7 +348,7 @@ class Window(Movement, QMainWindow):
             self.timer.stop()
             self.timer.deleteLater()
             del self.timer
-        self.v2.brush = self.tool if self.sel and self.tool in ('brush', 'smooth_brush', *own.BRUSHES) else None; self.stroke = None
+        self.v2.brush = self.tool if self.sel and self.tool in ('brush', *RUB) else None; self.stroke = None
         empty(self.head)
         empty(self.tool_actions)
         self.search.hide()
@@ -541,9 +557,9 @@ class Window(Movement, QMainWindow):
             self.inputs['other'] = z; z.currentIndexChanged.connect(lambda *_: self.timer.start(100)); l.addWidget(label(txt('“{component}” goes in front of:', component=self.p.part_names[id]))); l.addWidget(z); slider('Gap between the two', 'v', .3, 8, 1, 'mm', .1); local_weight = True
         elif o == 'brush':
             q = QDoubleSpinBox(); q.setRange(.5, 15); q.setValue(4); q.setSuffix(' cm'); self.inputs['r'] = q; m = QCheckBox(txt('Do the same on the other side')); self.inputs['mirror'] = m; l.addLayout(row(label('Brush size', folded=False), q)); l.addWidget(m); l.addWidget(label('Press on the fabric in “Your outfit” and drag. Turn to the side view to pull forward or back.', 's')); return
-        elif o == 'smooth_brush':
+        elif o in ('smooth_brush', 'restore_brush'):
             q = QDoubleSpinBox(); q.setRange(.5, 15); q.setValue(self.brush_size); q.setSuffix(' cm'); q.valueChanged.connect(lambda v: setattr(self, 'brush_size', v)); self.inputs['r'] = q; l.addLayout(row(label('Brush size', folded=False), q)); slider('Strength', 'v', 10, 100, self.brush_strength, '%', 5); self.timer.timeout.disconnect(); self.inputs['v'].valueChanged.connect(lambda v: setattr(self, 'brush_strength', v))
-            m = QCheckBox(txt('Do the same on the other side')); m.setChecked(self.brush_mirror); m.toggled.connect(lambda v: setattr(self, 'brush_mirror', v)); self.inputs['mirror'] = m; l.addWidget(m); l.addWidget(label('Rub the fabric in “Your outfit” with the left button held down. Rub again to smooth more. To turn the view, start next to the outfit.', 's')); return
+            m = QCheckBox(txt('Do the same on the other side')); m.setChecked(self.brush_mirror); m.toggled.connect(lambda v: setattr(self, 'brush_mirror', v)); self.inputs['mirror'] = m; l.addWidget(m); l.addWidget(label('Rub the fabric in “Your outfit” with the left button held down. Rub again to smooth more. To turn the view, start next to the outfit.' if o == 'smooth_brush' else 'Rub the fabric in “Your outfit” with the left button held down. Only the rubbed spot goes back, the other corrections stay. To turn the view, start next to the outfit.', 's')); return
         elif o == 'hide_skin': l.addWidget(label('Skin closely covered by this part is removed from the pack. If the fabric is see-through, you would see a hole.')); self.tool_actions.addWidget(make_button('Apply', lambda: self.do_edit(dict(tool='hide_skin', ids=[id])), True)); return
         if local_weight: k = QCheckBox(txt('Only around the clicked point')); k.setChecked(o in tools.POINT_TOOLS); k.setEnabled(self.v2.point is not None and o not in tools.POINT_TOOLS); k.toggled.connect(lambda *_: self.timer.start(100)); self.inputs['local_weight'] = k; r = QDoubleSpinBox(); r.setRange(2, 40); r.setValue(9); r.setSuffix(' cm'); r.valueChanged.connect(lambda *_: self.timer.start(350)); self.inputs['reach'] = r; l.addWidget(k); l.addLayout(row(label('Radius', folded=False), r))
         self.tool_actions.addLayout(row(make_button('Preview', self.preview), make_button('Apply', lambda: self.do_edit(self.edit()), True)))
@@ -575,23 +591,32 @@ class Window(Movement, QMainWindow):
         t.completed.connect(lambda r: self._finished(t) or completed(r)); t.failed.connect(lambda m, d: self._finished(t) or self.show_error(m, d)); self._guard = getattr(self, '_guard', [])[-6:] + [t]; t.start()
     brush_size, brush_strength, brush_mirror = own.BRUSH, 50., False       # kept from one stroke to the next       # kept from one stroke to the next
     def rub_fabric(self, spot, is_last):
-        """Smooth Brush: the fabric follows the mouse at once; the skin and the belts are checked when the button is released."""
-        if self.busy or self.tool != 'smooth_brush' or 'r' not in self.inputs: self.stroke = None; return
+        """Smooth Brush and Restore Brush: the fabric follows the mouse at once; the skin and the belts are checked when the button is released."""
+        back = self.tool == 'restore_brush'
+        if self.busy or self.tool not in ('smooth_brush', 'restore_brush') or 'r' not in self.inputs: self.stroke = None; return
         if not is_last:
             id, v, P = spot; p = self.p.T.component(id); X = self.X[id]; r = self.inputs['r'].value() / 100
-            if self.stroke is None: self.stop_skin(); self.stroke = dict(id=id, vertex=v, last=P, left=np.ones(len(X)), rounds=tools.rub_rounds(p, X, r), seams=tools.seam_points(self.p.T, id), limit=round(.15 * r, 5)); amount = 1.
+            if self.stroke is None: self.stop_skin(); self.stroke = dict(id=id, vertex=v, last=P, left=np.ones(len(X)), rounds=tools.rub_rounds(p, X, r), seams=tools.seam_points(self.p.T, id), limit=round(.15 * r, 5), home=self.p.state(self.shape_name(), 0)[id] if back else None); amount = 1.
             else: amount = float(np.linalg.norm(P - self.stroke['last'])) / (.5 * r)
             s = self.stroke
             if amount < .1: return
             for m in ([1, -1] if self.inputs['mirror'].isChecked() else [1]):
                 a, b = s['last'] * [m, 1, 1], P * [m, 1, 1]; near = v if m == 1 else int(np.linalg.norm(X - b, axis=1).argmin())
-                if m == 1 or np.linalg.norm(X[near] - b) < r: s['left'] *= (1 - tools.rub_weight(p, X, a, b, r, .01 * self.inputs['v'].value(), near)) ** min(amount, 4.)
+                if m == 1 or np.linalg.norm(X[near] - b) < r: s['left'] *= (1 - tools.rub_weight(p, X, a, b, r, .01 * self.inputs['v'].value(), near, back)) ** min(amount, 4.)
             s['last'] = P; seen = np.zeros(len(X), bool); seen[self.seen_faces(p)] = True; s['weight'] = np.where(seen, 1 - s['left'], 0)       # not the pieces that are switched off
-            self.tmp = dict(self.X); self.tmp[id] = tools.rub(p, X, s['weight'], s['rounds'], s['seams'], s['limit']); self.draw(); return
+            self.tmp = dict(self.X); self.tmp[id] = tools.restore(X, s['home'], self.back_home(s)) if back else tools.rub(p, X, s['weight'], s['rounds'], s['seams'], s['limit']); self.draw(); return
         s, self.stroke = self.stroke, None
         if s is None: return
+        if back:
+            self.sel = (s['id'], s['vertex']); op = self.back_home(s)
+            if np.abs(self.X[s['id']] - s['home'])[op['where_at']].max(initial=0) > 1e-6: self.do_edit(op)
+            else: self.tmp = None; self.draw(); self.l_info.setText(txt('This spot already has the converted shape.'))
+            return
         k = np.flatnonzero(s['weight'] > .005)
         if len(k): self.sel = (s['id'], s['vertex']); self.do_edit(dict(tool='smooth_brush', ids=[s['id']], where_at=k.tolist(), weight=np.round(s['weight'][k], 3).tolist(), rounds=s['rounds'], limit=s['limit']))
+    def back_home(self, s):
+        """Edit of the Restore Brush for this stroke. Rubbed enough, a point goes back completely."""
+        w = np.where(s['weight'] > .97, 1., np.round(s['weight'], 3)); k = np.flatnonzero(w > .005); return dict(tool='restore_brush', ids=[s['id']], where_at=k.tolist(), weight=w[k].tolist())
     def drag_fabric(self, grabbing, dep, is_last):
         if self.busy or 'r' not in self.inputs: return
         self.stop_skin(); id, v, P = grabbing; r = self.inputs['r'].value() / 100; X = self.X[id]; dep = np.asarray(dep); ds = np.zeros_like(X)

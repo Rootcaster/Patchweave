@@ -366,4 +366,11 @@ TEXTS = {
     'Follow the holes of the fabric': ('Suivre les trous du tissu', 'Löcher im Stoff freilassen'),
     'Checked: nothing is drawn over the holes and the see-through parts. Unchecked: the picture covers them.': ('Coché : rien n’est dessiné sur les trous et les parties transparentes. Décoché : l’image les recouvre.', 'Aktiviert: Über Löchern und durchsichtigen Stellen wird nichts gezeichnet. Deaktiviert: Das Bild bedeckt sie.'),
     'Holes under “{picture}”': ('Trous sous « {picture} »', 'Löcher unter „{picture}“'),
+    'Duplicate': ('Dupliquer', 'Duplizieren'),
+    'To try other corrections without changing this project.': ('Pour essayer d’autres corrections sans toucher à ce projet.', 'Um andere Korrekturen auszuprobieren, ohne dieses Projekt zu ändern.'),
+    'Name of the copy:': ('Nom de la copie :', 'Name der Kopie:'),
+    '{title} (copy)': ('{title} (copie)', '{title} (Kopie)'),
+    'This project could not be duplicated: {reason}': ('Ce projet n’a pas pu être dupliqué : {reason}', 'Dieses Projekt konnte nicht dupliziert werden: {reason}'),
+    'This spot already has the converted shape.': ('Cet endroit a déjà la forme convertie.', 'Diese Stelle hat bereits die konvertierte Form.'),
+    'Rub the fabric in “Your outfit” with the left button held down. Only the rubbed spot goes back, the other corrections stay. To turn the view, start next to the outfit.': ('Frotte le tissu dans « Ta tenue » en gardant le bouton gauche appuyé. Seul l’endroit frotté revient en arrière, les autres corrections restent. Pour tourner la vue, commence à côté de la tenue.', 'Reibe mit gedrückter linker Maustaste über den Stoff in „Dein Outfit“. Nur die geriebene Stelle geht zurück, die anderen Korrekturen bleiben. Um die Ansicht zu drehen, beginne neben dem Outfit.'),
 }

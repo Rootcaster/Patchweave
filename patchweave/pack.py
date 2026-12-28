@@ -170,7 +170,7 @@ class Pack:
 
 
 def _from_game(path):
-    if not sqpack.ROOT: sqpack.ROOT = str(config.read_data()['game_dir']) + '/game/sqpack/ffxiv/'
+    if not sqpack.ROOT: sqpack.ROOT = str(config.read_data().get('game_dir') or config.guess_folders()[1]).rstrip('/\\') + '/game/sqpack/ffxiv/'
     return sqpack.read(path)
 
 

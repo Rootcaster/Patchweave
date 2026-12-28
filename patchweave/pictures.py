@@ -20,7 +20,7 @@ def _files(pack, place, i):
 def _from_game(path):
     from . import config, sqpack
     try:
-        if not sqpack.ROOT: sqpack.ROOT = str(config.read_data()['game_dir']) + '/game/sqpack/ffxiv/'
+        if not sqpack.ROOT: sqpack.ROOT = str(config.read_data().get('game_dir') or config.guess_folders()[1]).rstrip('/\\') + '/game/sqpack/ffxiv/'
         folder, _, name = path.rpartition('/'); return sqpack.read(path) or sqpack.read(f'{folder}/--{name}')       # the game stores many textures under a name that starts with --
     except (OSError, KeyError, ValueError): return None
 

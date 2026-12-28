@@ -75,6 +75,19 @@ class Projects(unittest.TestCase):
     def test_pictures_do_not_share_a_height(self): p = self.open('two.pmp'); a, b, c = a_picture(), a_picture(id='b'), a_picture(id='c', centre=[0, 1.2, -.12]); p.record('add', a, [a, b, c]); self.assertEqual([p.level(x) for x in (a, b, c)], [1, 2, 1])
 
 
+class Copies(unittest.TestCase):
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM') == 'offscreen', 'offscreen Qt')
+    def test_duplicate(self):
+        """A copy has the same corrections, its own name and none of the packs; the first project is untouched."""
+        from patchweave import interface as ui
+        app = ui.QApplication.instance() or ui.application()
+        with tempfile.TemporaryDirectory() as d, put.object(ui.config, 'PROJECTS', Path(d)):
+            w = ui.MainWindow(); w.show_home = lambda: None; f = Path(d) / 'Dress 2.json'; o = dict(title='Dress', edits=[dict(tool='brush')], redo=[], exports=['a.pmp'], date='2026-01-01 10:00', goal=1); f.write_text(json.dumps(o)); before = f.read_bytes()
+            with put.object(ui.QInputDialog, 'getText', lambda *a, text='', **k: (text, True)): w.duplicate_outfit(f, 'Dress'); w.duplicate_outfit(f, 'Dress')
+            with put.object(ui.QInputDialog, 'getText', lambda *a, **k: ('No', False)): w.duplicate_outfit(f, 'Dress')
+            self.assertEqual(sorted(x.name for x in Path(d).iterdir()), ['Dress 2.json', 'Dress 3.json', 'Dress 4.json']); self.assertEqual(f.read_bytes(), before); c = json.loads((Path(d) / 'Dress 3.json').read_text(encoding='utf-8')); self.assertEqual((c['name'], c['exports'], c['edits'], c['title'], c['goal']), (ui.txt('{title} (copy)', title='Dress'), [], o['edits'], 'Dress', 1)); self.assertNotEqual(c['date'], o['date']); w.close()
+
+
 class Version(unittest.TestCase):
     def test_notes_of_this_version(self):
         """Every version has its patch notes in the three languages, shown by GitHub on its page, and its place in the changelog and in the application sheet."""
