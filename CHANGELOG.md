@@ -6,6 +6,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - “Duplicate” next to each project: a second project with the same corrections, to try others without changing the first one.
@@ -24,5 +26,6 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - 3D preview with the real colours, comparison with the original and animations of the game.
 - Pack with one box per picture in Penumbra; every option of the original mod is kept.
 
-[Unreleased]: https://github.com/Rootcaster/Patchweave/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Patchweave/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Rootcaster/Patchweave/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Rootcaster/Patchweave/releases/tag/v0.1.0
