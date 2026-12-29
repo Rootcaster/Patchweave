@@ -6,6 +6,11 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+
+### Fixed
+
+- Leaving the outfit page during an animation, to create a pack for example, no longer leaves the outfit frozen in its last pose.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added
