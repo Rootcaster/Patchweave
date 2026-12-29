@@ -16,7 +16,7 @@ Patchweave pose **tes propres images sur les vêtements de tes mods Final Fantas
 ## Ce qu’il te faut
 
 - Final Fantasy XIV et [Penumbra](https://github.com/xivdev/Penumbra).
-- Un **vêtement moddé** : un fichier `.pmp` ou `.zip`, ou un mod déjà installé dans Penumbra. Pour décorer un vêtement du jeu, adapte-le d’abord à ton corps avec [Gearweave](https://github.com/Rootcaster/Gearweave), puis ouvre le pack obtenu.
+- Un **vêtement moddé** : un fichier `.pmp`, `.ttmp2` ou `.zip`, ou un mod déjà installé dans Penumbra. Pour décorer un vêtement du jeu, adapte-le d’abord à ton corps avec [Gearweave](https://github.com/Rootcaster/Gearweave), puis ouvre le pack obtenu.
 - Une image : PNG, JPEG, WebP, BMP ou GIF. Un PNG garde son fond transparent ; un JPEG est un rectangle plein.
 
 Patchweave ne contient aucun mod, aucun corps et aucun fichier du jeu.
@@ -46,10 +46,11 @@ Dans Penumbra, le groupe **Images** a une case par image. Les autres options du 
 ## Réglages d’une image
 
 - **Taille** de 1 à 80 cm, rotation, opacité, miroir.
+- **Finition** : tissu, brodé mat, vinyle brillant ou métallisé.
 - **Relief du tissu** : les côtes, les coutures et les plis se voient plus ou moins à travers l’image. À 0 %, elle est lisse, comme une impression.
 - **Les bords nets** conviennent aux logos et aux dessins. **Les bords doux** gardent les lueurs et les contours flous, mais peuvent mal s’afficher devant l’eau ou certains effets.
 - **Seulement sur le tissu sous son centre** : laisse de côté les boutons, les sangles et les cols.
-- Duplique une image, copie-la de l’autre côté ou mets-la devant les autres. Un projet contient jusqu’à 24 images.
+- Duplique une image, copie-la de l’autre côté, telle quelle ou en miroir, ou mets-la devant les autres. Un projet contient jusqu’à 24 images.
 
 Tu peux tout annuler, et tes projets s’enregistrent tout seuls.
 
@@ -60,7 +61,7 @@ Tu peux tout annuler, et tes projets s’enregistrent tout seuls.
 - Près d’une manche, une image peut passer du torse à la manche si les deux sont le même tissu. Réduis-la ou déplace-la.
 - Le jeu limite le nombre de matières d’un vêtement. S’il y a trop d’images dessus, Patchweave te le dit.
 - Un pack créé par Patchweave se rouvre, mais ses images ne se modifient que dans leur projet d’origine.
-- Les anciens mods TexTools (`.ttmp2`) doivent d’abord être importés dans Penumbra.
+- Les réglages annexes des mods TexTools (fichiers `.meta` d’un `.ttmp2`) ne sont pas repris. S’il manque quelque chose, importe le mod dans Penumbra et ouvre-le depuis là.
 
 Le mod d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé. Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois par jour, Patchweave demande à GitHub s’il existe une nouvelle version : tu peux le désactiver dans les réglages. Le Flatpak n’a pas accès à internet, il ne le demande donc jamais.
 

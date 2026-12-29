@@ -1,7 +1,7 @@
 """One-page guide, in the order of the work."""
 from .language import txt
 GUIDE = (
-    ('Which mod to open', 'Patchweave works on modded garments: a .pmp or .zip file, or a mod already installed in Penumbra. For a garment of the game, first fit it to your body with Gearweave, then open the pack it created.',
+    ('Which mod to open', 'Patchweave works on modded garments: a .pmp, .ttmp2 or .zip file, or a mod already installed in Penumbra. For a garment of the game, first fit it to your body with Gearweave, then open the pack it created.',
      'Choose the body you play with. The pictures are put on every size and every version of the garments made for it.'),
     ('Placing a picture', 'Add a PNG, JPEG, WebP, BMP or GIF file, or drop it into the window. A PNG keeps its transparent background; a JPEG is a full rectangle.',
      'Drag the picture on the garment with the left button. A corner changes its size, the round handle turns it. To turn the view, drag beside the picture; the wheel brings it closer.',

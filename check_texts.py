@@ -2,7 +2,7 @@
 import ast, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from patchweave import bodies, help_text, motion, own, pack, phrases, project, tools
+from patchweave import bodies, help_text, material, motion, own, pack, phrases, project, tools
 from patchweave.texts import TEXTS
 
 
@@ -17,7 +17,7 @@ def used_texts():
                 for a in [*n.args, *[k.value for k in n.keywords if k.arg == 'help_text']]:
                     for c in ([a.body, a.orelse] if isinstance(a, ast.IfExp) else [a]):
                         if isinstance(c, ast.Constant) and isinstance(c.value, str) and (title == 'txt' or len(c.value) > 2): r.setdefault(c.value, f.name)
-    for l in (own.SAY.values(), phrases.PHRASES, pack.NAMES.values(), bodies.RACES.values(), tools.DONE.values(), help_text.ABOUT, [x for g in help_text.GUIDE for x in g], ('Front', 'Back', 'Side', 'Other side', 'Left', 'Up', 'Down', 'Right', 'Another picture, at the same place', 'The same picture on the other half of the body, for example on both sleeves', 'Above the other pictures', 'Replace…', 'Rename', 'Duplicate', 'Copy to the other side', 'Bring to front', 'Remove'), [m[0] for m in motion.MOVES]): [r.setdefault(x, 'tables') for x in l]
+    for l in (own.SAY.values(), phrases.PHRASES, pack.NAMES.values(), bodies.RACES.values(), tools.DONE.values(), [t for _, t, *_ in material.FINISHES], help_text.ABOUT, [x for g in help_text.GUIDE for x in g], ('Front', 'Back', 'Side', 'Other side', 'Left', 'Up', 'Down', 'Right', 'Another picture, at the same place', 'The same picture on the other half of the body, for example on both sleeves', 'The picture mirrored on the other half of the body, for wings or symmetrical patterns', 'Above the other pictures', 'Replace…', 'Rename', 'Duplicate', 'Copy to the other side', 'Mirror to the other side', 'Bring to front', 'Remove'), [m[0] for m in motion.MOVES]): [r.setdefault(x, 'tables') for x in l]
     [r.pop(x, None) for x in ('Patchweave', 'eyebrow', 'phrase', 'brand', 'body_name', 'warn', 'size', 'angle', 'opacity', 'folds', 'dimension')]
     return r
 

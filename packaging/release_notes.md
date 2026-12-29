@@ -1,31 +1,37 @@
-# Patch notes · 0.2.0
+# Patch notes · 0.3.0
 
 ## English
 
 **Still in development: expect bugs.** If a picture looks wrong, [send me the link to the mod](https://github.com/Rootcaster/Patchweave/issues/new?template=mod.yml).
 
-- **Duplicate a project.** In “My projects”, “Duplicate” makes a second project with the same pictures and settings, and the name you want. Try something else on it: the first one does not change.
-- **Preview**: the textures taken from the game are found even when the game folder is not saved in the settings.
-- **History**: on the left, click a step to go back to it, or to restore it.
-- **Animations** go on while you change a picture.
+- **Mirror to the other side.** The picture goes to the other half of the body, turned over: for wings or symmetrical patterns.
+- **Finish.** Fabric, matte embroidery, glossy vinyl or metallic. Check the shine in game: the preview only gives an idea.
+- **TexTools mods.** `.ttmp2` and `.ttmp` files open directly. Their extra settings (`.meta` files) are not kept: if a piece of the outfit does not hide as it should, import the mod into Penumbra and open it from there.
+- **Mod folders.** Besides the mods installed in Penumbra, you can choose any mod folder.
+- **Relief.** When the folds change from one size to another, each size now gets the right ones.
+- **Changing the language** saves your project first, then opens it again.
 
 ## Français
 
 **Toujours en développement : attends-toi à des bugs.** Si une image s’affiche mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Patchweave/issues/new?template=mod.yml).
 
-- **Duplique un projet.** Dans « Mes projets », « Dupliquer » crée un second projet avec les mêmes images, les mêmes réglages et le nom de ton choix. Essaie autre chose dessus : le premier ne change pas.
-- **Aperçu** : les textures du jeu sont trouvées même quand le dossier du jeu n’est pas enregistré dans les réglages.
-- **Historique** : à gauche, clique sur une étape pour y revenir ou la rétablir.
-- **Les animations** continuent quand tu modifies une image.
+- **Miroir de l’autre côté.** L’image passe sur l’autre moitié du corps, retournée : pour des ailes ou des motifs symétriques.
+- **Finition.** Tissu, brodé mat, vinyle brillant ou métallisé. Vérifie le reflet en jeu : l’aperçu ne donne qu’une idée.
+- **Mods TexTools.** Les fichiers `.ttmp2` et `.ttmp` s’ouvrent directement. Leurs réglages annexes (fichiers `.meta`) ne sont pas repris : si un morceau ne se cache pas comme prévu, importe le mod dans Penumbra et ouvre-le depuis là.
+- **Dossiers de mod.** En plus des mods installés dans Penumbra, tu peux choisir n’importe quel dossier de mod.
+- **Relief.** Quand les plis changent d’une taille à l’autre, chaque taille reçoit maintenant les bons.
+- **Changer de langue** enregistre d’abord ton projet, puis le rouvre.
 
 ## Deutsch
 
 **Weiterhin in Entwicklung: Rechne mit Fehlern.** Wenn ein Bild falsch aussieht, [schick mir den Link zum Mod](https://github.com/Rootcaster/Patchweave/issues/new?template=mod.yml).
 
-- **Projekt duplizieren.** Unter „Meine Projekte“ erstellt „Duplizieren“ ein zweites Projekt mit denselben Bildern und Einstellungen und einem Namen deiner Wahl. Probiere dort etwas anderes aus: Das erste bleibt unverändert.
-- **Vorschau**: Die Texturen des Spiels werden auch gefunden, wenn der Spielordner nicht in den Einstellungen gespeichert ist.
-- **Verlauf**: Klicke links auf einen Schritt, um dorthin zurückzukehren oder ihn wiederherzustellen.
-- **Animationen** laufen weiter, während du ein Bild änderst.
+- **Gespiegelt auf die andere Seite.** Das Bild kommt gespiegelt auf die andere Körperhälfte: für Flügel oder symmetrische Muster.
+- **Oberfläche.** Stoff, matte Stickerei, glänzendes Vinyl oder metallisch. Prüfe den Glanz im Spiel: Die Vorschau zeigt ihn nur ungefähr.
+- **TexTools-Mods.** `.ttmp2`- und `.ttmp`-Dateien lassen sich direkt öffnen. Ihre Zusatzeinstellungen (`.meta`-Dateien) werden nicht übernommen: Wenn ein Teil nicht wie gewohnt ausgeblendet wird, importiere den Mod in Penumbra und öffne ihn von dort.
+- **Mod-Ordner.** Neben den in Penumbra installierten Mods kannst du jeden beliebigen Mod-Ordner wählen.
+- **Relief.** Wenn sich die Falten je nach Größe ändern, bekommt jede Größe jetzt die richtigen.
+- **Sprache wechseln** speichert zuerst dein Projekt und öffnet es danach wieder.
 
 ## Download · Téléchargement
 

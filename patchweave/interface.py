@@ -5,8 +5,7 @@ from PySide6.QtGui import QImage, QPainter, QPen, QPolygonF
 import struct
 from .window import *
 from .from_mod import *
-from . import motion, patch, tools
-from .pack import Folder
+from . import material, motion, patch, tools
 KINDS = '.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'
 HANDLE = 6       # pixels: half a corner of the frame
 
@@ -67,22 +66,7 @@ class MainWindow(FromMod, Window):
     first = False
 
     # ----- library
-    def _home_buttons(self): return [make_button('Mods installed in Penumbra', self.show_installed)]
     def _build_home(self, w): super()._build_home(w); self.open_item.setText(txt('Open  →'))
-    def show_installed(self):
-        m = config.read_data().get('mods') or config.guess_folders()[0]
-        if not m or not Path(m).is_dir(): return self.show_error(txt('Your Penumbra mod folder was not found. Choose it in the settings.'))
-        self.library.setCurrentIndex(0); self.sections.button(0).setChecked(True)
-        if self.keep_settings(last_folder=m): self.list_files()
-    def list_files(self):
-        """The packs of the folder, and the mods installed in it."""
-        super().list_files(); root = Path(self.folder.text())
-        try: found = [f for f in root.iterdir() if f.is_dir() and (f / 'meta.json').is_file()]
-        except OSError: found = []
-        if not found: return
-        self.order.setItemText(2, txt('File size')); key = (lambda f: -(f / 'meta.json').stat().st_mtime, lambda f: f.name.casefold(), lambda f: f.name.casefold())[self.order.currentIndex()]
-        for f in sorted(found, key=key): i = QListWidgetItem(f.name); i.setData(Qt.UserRole, str(f)); i.setToolTip(txt('Installed in Penumbra')); self.files.addItem(i)
-        self.filter_files(self.filter.text())
     def run_setup(self):
         m, j = self.e_mods.text().strip(), self.e_game.text().strip()
         try: bodies.run_setup(m, j)
@@ -267,7 +251,7 @@ class MainWindow(FromMod, Window):
             except (ValueError, OSError) as e: self.show_error(reason(e)); continue
             config.remember(pictures_folder=str(Path(f).parent)); spot = self._free_spot()
             if spot is None: return self.show_error(txt('Turn the view so that the garment is in front of you, then add the picture again.'))
-            q.update(spot, angle=0., opacity=1., folds=1., soft=False, flip=False); l = self.p.layer(q); l and self.p.dress(l); q['holes'] = not l or l.open < .15;       # on lace, a picture that follows the holes could not be read
+            q.update(spot, angle=0., opacity=1., folds=1., soft=False, finish='fabric', flip=False); l = self.p.layer(q); l and self.p.dress(l); q['holes'] = not l or l.open < .15;       # on lace, a picture that follows the holes could not be read
             self.change('add', q); self.l_info.setText(txt('Drag the picture on the garment. Its corners change its size, the round handle turns it.'))
     def _free_spot(self):
         """Where a new picture goes: the clicked point, otherwise the garment in front of you, a little above the middle."""
@@ -295,7 +279,7 @@ class MainWindow(FromMod, Window):
         q = self.draft or self.p.picture(self.current)
         if not q or self.busy: return
         q = {**q, **k}; self.draft = q; self.draft_what = what; old = self.layers.get(q['id']); l = self.p.layer(q); self.layers[q['id']] = l
-        if l: same = old and old.texture and all(old.q[n] == q[n] for n in ('file', 'flip', 'opacity', 'soft', 'folds')); l.texture = old.texture if same else project.look(q)
+        if l: same = old and old.texture and all(old.q.get(n) == q.get(n) for n in ('file', 'flip', 'opacity', 'soft', 'folds', 'finish')); l.texture = old.texture if same else project.look(q)
         self.sync_pictures(); self.settle_timer.start(wait) if wait else self.settle_timer.stop()
     def keep(self):
         """Keep the change under way."""
@@ -366,11 +350,12 @@ class MainWindow(FromMod, Window):
         l.addLayout(g); l.addWidget(make_button('Centre on the body', self.centre_it, help_text='The middle of the picture goes to the middle of the body'))
         e = QComboBox(); e.addItem(txt('Sharp edges'), False); e.addItem(txt('Soft edges'), True); e.setCurrentIndex(int(q['soft'])); e.setToolTip(txt('Soft edges keep glows and blurred outlines. They may look wrong in front of water or some effects.')); e.activated.connect(lambda i: self.set_now('soft', soft=bool(i))); l.addWidget(label('Edges')); l.addWidget(e)
         if q['opacity'] < 1 and not q['soft']: e.setEnabled(False); e.setCurrentIndex(1)       # a see-through picture is always drawn that way
+        fin = QComboBox(); [fin.addItem(txt(title), key) for key, title, *_ in material.FINISHES]; fin.setCurrentIndex(max(fin.findData(q.get('finish') or 'fabric'), 0)); fin.setAccessibleName(txt('Finish')); fin.activated.connect(lambda i: self.set_now('finish', finish=fin.itemData(i))); l.addWidget(label('Finish')); l.addWidget(fin)
         m = QCheckBox(txt('Mirror')); m.setChecked(q['flip']); m.toggled.connect(lambda on: self.set_now('flip', flip=on)); l.addWidget(m)
         if sum(p.place == q['place'] for p in self.p.T.part_list) > 1: o = QCheckBox(txt('Only on the fabric under its centre')); o.setChecked(bool(q.get('only'))); o.setToolTip(txt('The picture no longer covers the other fabrics: buttons, straps, collar…')); o.toggled.connect(lambda on: self.set_now('only', only=self.fabric_below() if on else None)); l.addWidget(o)
         if getattr(self.layers.get(q['id']), 'open', 0) > .01: o = QCheckBox(txt('Follow the holes of the fabric')); o.setChecked(q.get('holes', True)); o.setToolTip(txt('Checked: nothing is drawn over the holes and the see-through parts. Unchecked: the picture covers them.')); o.toggled.connect(lambda on: self.set_now('holes', holes=on)); l.addWidget(o)
         g = QGridLayout(); g.setSpacing(5)
-        for i, (t, f, h) in enumerate((('Replace…', self.replace_picture, 'Another picture, at the same place'), ('Rename', self.rename_picture, ''), ('Duplicate', self.duplicate, ''), ('Copy to the other side', self.copy_across, 'The same picture on the other half of the body, for example on both sleeves'), ('Bring to front', self.to_front, 'Above the other pictures'), ('Remove', self.remove_picture, ''))): b = make_button(t, f, help_text=h); b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); g.addWidget(b, i // 2, i % 2)
+        for i, (t, f, h) in enumerate((('Replace…', self.replace_picture, 'Another picture, at the same place'), ('Rename', self.rename_picture, ''), ('Duplicate', self.duplicate, ''), ('Copy to the other side', self.copy_across, 'The same picture on the other half of the body, for example on both sleeves'), ('Mirror to the other side', self.mirror_across, 'The picture mirrored on the other half of the body, for wings or symmetrical patterns'), ('Bring to front', self.to_front, 'Above the other pictures'), ('Remove', self.remove_picture, ''))): b = make_button(t, f, help_text=h); b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); g.addWidget(b, i // 2, i % 2)
         self.pan.addLayout(g); self.tool_actions.addWidget(self.history_button())
     def set_now(self, what, **k): self.keep(); self.change(what, {**self.p.picture(self.current), **k})
     def nudge(self, x, y):
@@ -384,6 +369,7 @@ class MainWindow(FromMod, Window):
         self.keep(); q = self.p.picture(self.current); self.change('copy', {**q, 'id': uuid.uuid4().hex[:8], **{n: f(q) for n, f in k.items()}})
     def duplicate(self): self._copy(centre=lambda q: [q['centre'][0], round(q['centre'][1] - .35 * q['size'], 5), q['centre'][2]])
     def copy_across(self): self._copy(centre=lambda q: [-q['centre'][0], *q['centre'][1:]], out=lambda q: [-q['out'][0], *q['out'][1:]], angle=lambda q: -q['angle'])
+    def mirror_across(self): self._copy(centre=lambda q: [-q['centre'][0], *q['centre'][1:]], out=lambda q: [-q['out'][0], *q['out'][1:]], angle=lambda q: -q['angle'], flip=lambda q: not q['flip'])
     def to_front(self): self.keep(); q = self.p.picture(self.current); self.p.record('order', q, [o for o in self.p.images if o['id'] != q['id']] + [q]); self.show_pictures(q['id'])
     def remove_picture(self): self.keep(); q = self.p.picture(self.current); self.p.record('delete', q, [o for o in self.p.images if o['id'] != q['id']]); self.current = None; self.l_info.setText(txt('Picture removed. Undo brings it back.')); self.show_pictures()
     def rename_picture(self):
@@ -400,9 +386,8 @@ class MainWindow(FromMod, Window):
         else: super().dragEnterEvent(e)
     def dropEvent(self, e):
         l = [u.toLocalFile() for u in e.mimeData().urls()]
-        if self.pages.currentWidget() is self.p_outfit: p = [f for f in l if f.lower().endswith(KINDS)]; QTimer.singleShot(0, lambda: self.add_pictures(p) if p else self.show_error(txt('Drop a PNG or JPEG picture saved on your computer.'))); return
-        f = next((f for f in l if Path(f).is_dir() and (Path(f) / 'meta.json').is_file()), None)
-        QTimer.singleShot(0, lambda: self.load_mod(f)) if f else super().dropEvent(e)
+        if self.pages.currentWidget() is self.p_outfit: p = [f for f in l if f.lower().endswith(KINDS)]; QTimer.singleShot(0, lambda: self.add_pictures(p) if p else self.show_error(txt('Drop a PNG, JPEG, WebP, BMP or GIF picture saved on your computer.'))); return
+        super().dropEvent(e)
     def leave(self): self.keep(); super().leave()
     def closeEvent(self, e): self.p and self.keep(); super().closeEvent(e)
 

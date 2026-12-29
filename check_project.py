@@ -73,6 +73,14 @@ class Projects(unittest.TestCase):
         self.assertFalse(list(D.glob('no?.pmp')) + list(D.glob('*.partial'))); (D / 'text.png').write_text('no')
         with self.assertRaises(ValueError): project.keep_picture(D / 'text.png')
     def test_pictures_do_not_share_a_height(self): p = self.open('two.pmp'); a, b, c = a_picture(), a_picture(id='b'), a_picture(id='c', centre=[0, 1.2, -.12]); p.record('add', a, [a, b, c]); self.assertEqual([p.level(x) for x in (a, b, c)], [1, 2, 1])
+    def test_finish_and_mirror(self):
+        from patchweave import interface as ui
+        p = self.open('fin.pmp'); q = a_picture(centre=[.05, 1.2, .12], angle=20., finish='metallic'); p.record('add', q, [q])
+        w = type('W', (), dict(p=p, current='a', keep=lambda s: None, show_error=lambda s, e: self.fail(e), change=lambda s, what, nq: p.record(what, nq, [q, nq]), _copy=ui.MainWindow._copy))()
+        ui.MainWindow.mirror_across(w); m = p.images[1]
+        self.assertEqual((m['centre'][0], m['angle'], m['flip'], m['finish']), (-.05, -20., True, 'metallic'))
+        out = D / 'fin_out.pmp'; p.export_pack(out); r = Pack(out)
+        self.assertTrue(any('pw_metallic_mask.tex' in k for o in [r.problem] for k in o['Files']))
 
 
 class Copies(unittest.TestCase):

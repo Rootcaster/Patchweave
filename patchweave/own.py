@@ -1,7 +1,7 @@
 """What is particular to this program: its colours, its measures and its sentences. The names below are read by the files shared with the other programs of the series."""
 ZOOM = .06, 3.1       # height of the picture, closest and farthest
 VIEW = .80, 1.85, 1.       # 3D views before a garment is opened: height of the centre, height of the picture, size of the original compared with the result
-BRUSHES = (); BRUSH = 3.; TOOLS = {}       # no brush here
+BRUSHES = (); BRUSH = 3.; TOOLS = {}; TIME = 1., 1.       # no brush here
 SHAPE_KEYS = True       # keep the spare vertices with which the game flattens a garment below another
 PALETTE = ('#0e1a2b', '#1c293e', '#3c6eb7', '#92bcf9')       # window, fields, selection, outline of the boxes
 BONES = 'c0201', 'c0201'       # replaced by the race of the garment

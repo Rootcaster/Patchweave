@@ -3,9 +3,10 @@ import copy, hashlib, io, json, os, re, shutil, struct, tempfile, uuid
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
-from . import bodies, config, mdl, sqpack
+from . import bodies, config, mdl, sqpack, ttmp
 from .bodies import JEWELS, PLACES
 from .language import txt
+from .ttmp import Folder, packs_inside
 NAMES = dict(met='Hat', top='Top', dwn='Legs', glv='Gloves', sho='Shoes', ear='Earrings', nek='Necklace', wrs='Bracelets', ril='Left ring', rir='Right ring'); SLOTS = dict(met='Head', top='Body', glv='Hands', dwn='Legs', sho='Feet', ear='Ears', nek='Neck', wrs='Wrists', ril='LFinger', rir='RFinger')
 KEY = re.compile(r'^chara/(equipment|accessory)/([ea]\d{4})/model/c(\d{4})\2_(met|top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$'); norm = lambda n: n.replace('\\', '/').lower()
 FOLDER = 'patchweave/'       # what the program adds to a pack
@@ -16,31 +17,16 @@ def carriers(g):
     return g.get('Containers') if g.get('Type') == 'Combining' and g.get('Containers') else g.get('Options') or []
 
 
-def _packs(z): return [n for n in z.namelist() if norm(n).endswith('.pmp') and not norm(n).split('/')[-1].startswith('._')]       # macOS adds “._” files that are not packs
-def packs_inside(f):
-    """Packs in a .zip, without unpacking anything. [None]: the .zip is itself a pack."""
-    with ZipFile(f) as z: return [None] if 'meta.json' in {norm(n) for n in z.namelist()} else _packs(z)
-
-
-class Folder:
-    """A mod installed in Penumbra, read like an archive."""
-    def __init__(self, f): self.f = Path(f); self.names = [str(p.relative_to(self.f)).replace(os.sep, '/') for p in self.f.rglob('*') if p.is_file()]
-    def namelist(self): return self.names
-    def open(self, n): return open(self.f / n, 'rb')
-    def read(self, n): return (self.f / n).read_bytes()
-
-
 class Pack:
     def __init__(self, pack_path, member=None):
         """member: exact name of the pack to read inside a .zip that contains several."""
-        f = self.pack_path = Path(pack_path); self.inside = []; self.internal = None; self.notice = []; z = Folder(f) if f.is_dir() else ZipFile(f)
+        f = self.pack_path = Path(pack_path); self.inside = []; self.internal = None; self.notice = []; z = ttmp.open_archive(f)
         if 'meta.json' not in {norm(n) for n in z.namelist()}:
-            pm = _packs(z)
-            if not pm and any(n.lower().endswith(('.ttmp2', '.ttmp', '.mpl')) for n in z.namelist()): raise ValueError(txt('This mod is in the old TexTools format (.ttmp2). Import it into Penumbra, export it from there as a .pmp, then open that file.'))
+            pm = ttmp.pack_members(z)
             if not pm: raise ValueError(txt('This file is not a Penumbra pack (.pmp).'))
             if member is not None and member not in pm: raise ValueError(txt('This file no longer contains “{name}”.', name=member))
             self.inside = pm; self.internal = member or pm[0]
-            with z: z = ZipFile(io.BytesIO(z.read(self.internal)))
+            with z: z = ttmp.open_member(z, self.internal)
         self.z = z; self.part_names = {norm(n): n for n in z.namelist()}; js = lambda n: json.loads(z.read(self.part_names[n]).decode('utf-8-sig')); self.meta = js('meta.json'); self.version = 4 if self.meta.get('FileVersion') == 4 else 3
         if self.version == 4: self.problem = self.meta.get('DefaultData') or {}; self.groups = self.meta.get('Groups') or []
         else: self.group_files = [n for n in sorted(self.part_names) if re.fullmatch(r'group_[^/]+\.json', n)]; self.problem = js('default_mod.json') if 'default_mod.json' in self.part_names else {}; self.groups = [js(n) for n in self.group_files]

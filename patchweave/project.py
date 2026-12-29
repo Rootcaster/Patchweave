@@ -88,7 +88,7 @@ def look(q, folds=None):
     """What a picture looks like in the 3D view."""
     a = pixels(q['file'], q['flip'])
     if folds is None: folds = np.zeros((*a.shape[:2], 3), 'f4'); folds[..., 2] = 1
-    n = coat(q, folds); c = a.copy(); c[..., 3] = n[..., 2]; e = np.full(a.shape, 128, 'u1'); e[..., :2] = n[..., :2]; e[..., 2] = 178
+    n = coat(q, folds); c = a.copy(); c[..., 3] = n[..., 2]; e = np.full(a.shape, 128, 'u1'); e[..., :2] = n[..., :2]; e[..., 2] = material.finish_of(q.get('finish'))[3]
     t = textures.Texture(c, e, is_soft(q), True); t.edge = True; return t
 
 
@@ -179,7 +179,10 @@ class Project:
                     laid.append((q, pieces)) if pieces else missing[q['id']].append(o['title'])
                 if len({m.mat for m in ms}) + len(laid) > MATERIALS: raise ValueError(txt('“{variant}” would have more than {n} materials: the game could not draw it. Remove some pictures from this garment.', variant=o['title'], n=MATERIALS))
                 for q, pieces in laid:
-                    carried.add(q['id']); k = q['id'], tuple(sorted(o['eqs'])), tuple((m.mat, m.vc) for _, m, _ in pieces)       # the sizes of a garment share their folds; another garment has its own
+                    carried.add(q['id'])
+                    maps = tuple(self.normal(place, m.mat, None, i) for _, m, _ in pieces)
+                    relief_key = tuple((m.mat, sub.vc, hashlib.md5(np.round(sub.get(4)[:, :2], 3).tobytes()).hexdigest()[:8], id(nm)) for (sub, m, _), nm in zip(pieces, maps)) if any(nm is not None for nm in maps) else tuple((m.mat, m.vc) for _, m, _ in pieces)
+                    k = q['id'], tuple(sorted(o['eqs'])), relief_key
                     if k not in known: known[k] = self._files(q, pieces, place, i, o, race, files)
                     name, visible, hidden = known[k]; files.update(hidden); shown[q['id']].update(visible)
                     for m, _, _ in pieces: m.mat = '/' + name; more.append(m)
@@ -193,10 +196,11 @@ class Project:
     def _files(self, q, pieces, place, i, o, race, files):
         """(name of the material, material that shows the picture, material that hides it). The textures go to files; those that are the same are written once."""
         a = pixels(q['file'], q['flip']); folds = patch.relief(pieces, a.shape[1::-1], lambda mat: self.normal(place, mat, None, i)); base = a.copy(); base[..., 3] = 255; N = coat(q, folds); mark = lambda *x: hashlib.md5(b''.join(x)).hexdigest()[:8]; eq = o['eq']; at = lambda e: f"chara/{'accessory' if e[0] == 'a' else 'equipment'}/{e}/"; root = at(eq)
+        fin = q.get('finish') or 'fabric'; rough, spec, mask_rgba, _ = material.finish_of(fin); mask_tag = 'flat' if fin == 'fabric' else fin
         def put(kind, name, make): k = f'{root}texture/pw_{name}_{kind}.tex'; k in files or files.update({k: make()}); return k
-        t = [put('base', mark(base.tobytes(), str(a.shape).encode()), lambda: material.tex(base, False)), put('norm', mark(N.tobytes(), str(a.shape).encode()), lambda: material.tex(N)), put('mask', 'flat', lambda: material.flat(255, 200, 255, 255)), put('id', 'flat', lambda: material.flat(0, 255, 0, 255))]; none = put('norm', 'none', lambda: material.flat(128, 128, 0, 255))
-        name = f"mt_{race}{eq}_{place}_pw{mark(q['id'].encode(), *(x.encode() for x in t), bytes([is_soft(q)]))}.mtrl"       # one material per picture, even for two copies: each has its own box in Penumbra
-        on, off = material.mtrl(t, is_soft(q)), material.mtrl([t[0], none, *t[2:]]); where = [f'{at(e)}material/v{v:04}/{name}' for e in sorted(o['eqs']) for v in self.pack._folders(e, place)]       # one file may dress several items
+        t = [put('base', mark(base.tobytes(), str(a.shape).encode()), lambda: material.tex(base, False)), put('norm', mark(N.tobytes(), str(a.shape).encode()), lambda: material.tex(N)), put('mask', mask_tag, lambda: material.flat(*mask_rgba)), put('id', 'flat', lambda: material.flat(0, 255, 0, 255))]; none = put('norm', 'none', lambda: material.flat(128, 128, 0, 255))
+        name = f"mt_{race}{eq}_{place}_pw{mark(q['id'].encode(), fin.encode(), *(x.encode() for x in t), bytes([is_soft(q)]))}.mtrl"       # one material per picture, even for two copies: each has its own box in Penumbra
+        on, off = material.mtrl(t, is_soft(q), roughness=rough, specular=spec), material.mtrl([t[0], none, *t[2:]], roughness=rough, specular=spec); where = [f'{at(e)}material/v{v:04}/{name}' for e in sorted(o['eqs']) for v in self.pack._folders(e, place)]       # one file may dress several items
         return name, {w: on for w in where}, {w: off for w in where}
 
 

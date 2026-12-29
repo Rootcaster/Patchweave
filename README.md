@@ -16,7 +16,7 @@ Patchweave puts **your own pictures on the clothes of your Final Fantasy XIV mod
 ## What you need
 
 - Final Fantasy XIV and [Penumbra](https://github.com/xivdev/Penumbra).
-- A **modded garment**: a `.pmp` or `.zip` file, or a mod already installed in Penumbra. To decorate a garment of the game, first fit it to your body with [Gearweave](https://github.com/Rootcaster/Gearweave), then open the pack it created.
+- A **modded garment**: a `.pmp`, `.ttmp2` or `.zip` file, or a mod already installed in Penumbra. To decorate a garment of the game, first fit it to your body with [Gearweave](https://github.com/Rootcaster/Gearweave), then open the pack it created.
 - A picture: PNG, JPEG, WebP, BMP or GIF. A PNG keeps its transparent background; a JPEG is a full rectangle.
 
 Patchweave contains no mod, no body and no game file.
@@ -46,10 +46,11 @@ In Penumbra, the group **Pictures** has one box per picture. The other options o
 ## Settings of a picture
 
 - **Size** from 1 to 80 cm, rotation, opacity, mirror.
+- **Finish**: fabric, matte embroidery, glossy vinyl or metallic.
 - **Folds of the fabric**: how much of the ribs, seams and folds show through. At 0 %, the picture looks smooth, like a print.
 - **Sharp edges** suit logos and drawings. **Soft edges** keep glows and blurred outlines, but may look wrong in front of water or some effects.
 - **Only on the fabric under its centre**: leaves buttons, straps and collars alone.
-- Duplicate a picture, copy it to the other side, or put it in front of the others. A project holds up to 24 pictures.
+- Duplicate a picture, copy it to the other side, as it is or mirrored, or put it in front of the others. A project holds up to 24 pictures.
 
 You can undo everything, and your projects are saved by themselves.
 
@@ -60,7 +61,7 @@ You can undo everything, and your projects are saved by themselves.
 - Near a sleeve, a picture may run from the body onto the sleeve if both are the same fabric. Make it smaller or move it.
 - The game limits the number of materials of a garment. If there are too many pictures on it, Patchweave tells you.
 - A pack made by Patchweave can be opened again, but its pictures can only be changed in the project they come from.
-- Old TexTools mods (`.ttmp2`) must be imported into Penumbra first.
+- The extra settings of TexTools mods (`.meta` files in a `.ttmp2`) are not kept. If something is missing, import the mod into Penumbra and open it from there.
 
 The original mod is never changed, and an existing pack is never overwritten. Everything runs on your computer. None of your files leave it. Once a day, Patchweave asks GitHub whether there is a new version: you can turn this off in the settings. The Flatpak has no internet access, so it never asks.
 

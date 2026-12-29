@@ -35,7 +35,7 @@ class Window(Movement, QMainWindow):
     def after_replay(self): pass       # the edits have been replayed
     def own_settings(self, o, l): pass       # settings of a tool that only this program has, added to l
     def body_name(self): return self.p.body_name()       # in the name of the pack
-    def usual_folder(self): return Path(self.p.pack_path).parent       # for the first pack
+    def usual_folder(self): f = Path(self.p.pack_path); return Path(config.read_data().get('outputs') or Path.home()) if f.is_dir() else f.parent       # for the first pack
     def open_file(self, f):
         """File given when the program was started."""
         if f.suffix == '.json' and f.parent == config.PROJECTS.resolve(): self.open_project(f)
@@ -54,8 +54,15 @@ class Window(Movement, QMainWindow):
         c = QComboBox(); [c.addItem(n, k) for k, n in LANGUAGES.items()]; c.setCurrentIndex(c.findData(language.code())); c.setAccessibleName('Language'); c.activated.connect(lambda _: self.change_language(c.currentData())); return c
     def change_language(self, l):
         if l == language.code(): return
+        if not self.save_or_leave():
+            for c in self.findChildren(QComboBox):
+                if c.accessibleName() == 'Language': c.setCurrentIndex(c.findData(language.code()))
+            return
+        kept = self.pages.currentWidget() is self.p_outfit and getattr(self.p, 'file_path', None)
+        t = self.stop_skin(); t and t.wait(); self.skin_job = self.move_job = None; self.unsaved = None
         config.remember(language=l)
-        language.choose(l); translate_qt(QApplication.instance()); n = type(self)(); n.new_version = self.new_version; n.setGeometry(self.geometry()); n.show(); QApplication.instance().main_window = n; t = self.stop_skin(); t and t.wait(); self.skin_job = self.move_job = None; self.close(); self.deleteLater()
+        language.choose(l); translate_qt(QApplication.instance()); n = type(self)(); n.new_version = self.new_version; n.setGeometry(self.geometry()); n.show(); QApplication.instance().main_window = n; self.close(); self.deleteLater()
+        if kept and Path(kept).is_file(): QTimer.singleShot(0, lambda: n.open_project(kept))
 
     # ----- background work
     def run_job(self, f, completed, wait_page=None, failed=None, can_cancel=False, estimate=None):
