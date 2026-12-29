@@ -57,5 +57,23 @@ class Motion(unittest.TestCase):
         with patch.object(motion.Skeleton, 'known', {}), patch.object(motion.sqpack, 'read', lambda p: None), patch.object(motion.sqpack, 'ROOT', '/nowhere/'), self.assertRaisesRegex(ValueError, 'game folder') as e: jobs[0][0](None)
         jobs[0][1](str(e.exception), ''); self.assertEqual(len(said), 1); self.assertEqual(w.c_move.currentIndex(), 0); self.assertIsNone(w.moving); w.p = None; w.close()
 
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM') == 'offscreen', 'offscreen Qt')
+    def test_prepared_behind_the_window(self):
+        """The bones follow a correction at once, then with the weights of the pack; a failure is not tried again and again."""
+        from patchweave import interface as ui
+        app = ui.QApplication.instance() or ui.application('en'); w = ui.MainWindow(); w.p = p = Mock(spec=['edits', 'pos', 'T'], edits=[dict(tool='push')], pos=1); w.X = {}; w.shape_name = lambda: 'x'; w.skeletons = lambda: ('a', 'b'); w.locate_game = w.draw = w.follow_skin = lambda *_: None; w.computed = p, 'x'; w.go_to(w.p_outfit); seen = []
+        def wait():
+            for _ in range(500):
+                app.processEvents()
+                if w.move_job is None: return
+                ui.QThread.msleep(5)
+            self.fail('too long')
+        w._followers = lambda s, f, X, races, quick: seen.append((s is p, f, races)) or ({}, {}, True); w.follow_moves(); wait(); self.assertEqual(seen, [(False, 'x', ('a', 'b'))]); self.assertTrue(w._is_ready() and w.exact and not w.rough)
+        w.follow_moves(); self.assertIsNone(w.move_job); w.rough = True; w.follow_moves(); self.assertIsNone(w.move_job)       # nothing to do; at rest, a quick update is enough
+        w.moving = [None]; w.follow_moves(); self.assertIsNotNone(w.move_job); wait(); self.assertFalse(w.rough); w.moving = None
+        w.X = {}; w.ready = None; w.follow_moves(); t = w.stop_moves(); p.pos = 0; t.wait(); wait(); self.assertEqual((w._is_ready(), w.ready[4]), (True, [])); p.pos = 1       # another correction meanwhile: computed again for it
+        w.move_wait.stop(); w.X = {}; w.show_error = Mock(); w._followers = Mock(side_effect=ValueError('no')); w.follow_moves(); wait(); w.follow_moves(); self.assertIsNone(w.move_job); w.show_error.assert_not_called(); self.assertEqual(w._followers.call_count, 1)
+        w.awaiting = True; w.follow_moves(); wait(); w.show_error.assert_called_once(); self.assertFalse(w.awaiting); w.p = None; w.close()
+
 
 if __name__ == '__main__': unittest.main()

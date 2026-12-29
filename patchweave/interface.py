@@ -2,6 +2,7 @@
 import uuid
 from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import QImage, QPainter, QPen, QPolygonF
+import struct
 from .window import *
 from .from_mod import *
 from . import motion, patch, tools
@@ -142,37 +143,83 @@ class MainWindow(FromMod, Window):
         lo, hi = P.min(0), P.max(0); self.cam.yaw, self.cam.pitch, self.cam.cam_height, self.cam.whole = a, 0., max(1.12 * (hi[1] - lo[1]), .12), 1.08 * (hi[0] - lo[0]); self.cam.centre = (lo + hi) / 2 * [0, 1, 0]; self.v1.update(); self.v2.update()
     def refresh(self, then=None):
         """Read the versions to show, then put the pictures on them."""
+        if self.moving is not None:
+            self.resume = True
+            self.resume_paused = self.seen_at is None
         self.to_rest(); p = self.p; self.token += 1; j = self.token; first, self.first = self.first, False; textured = self.textured or first
+        races, shape = self.skeletons(), self.shape_name()
         def work(d):
-            T = p.outfit(p.shape())
+            T = p.outfit(shape)
             if textured:
                 for q in T.part_list:
                     if not hasattr(q, 'texture'): q.texture = self.dressed(q)
-            layers = {q['id']: p.layer(q, T) for q in p.images}; old, p.T = p.T, T; [p.dress(l) for l in layers.values() if l]; return T, layers
+            layers = {q['id']: p.layer(q, T) for q in p.images}
+            p.T = T
+            for layer in layers.values():
+                if layer: p.dress(layer)
+            points = {part.id: part.Y for part in T.part_list}
+            try:
+                self.locate_game()
+                left, right, exact = super(MainWindow, self)._followers(p, shape, points, races, True)
+                bindings = left, self.picture_ties(right, layers, races[1]), exact
+            except (OSError, ValueError, KeyError, IndexError, StopIteration, struct.error):
+                bindings = None
+            return T, layers, points, bindings
         def completed(r):
             if j != self.token or p is not self.p: return
-            T, self.layers = r; self.X = {q.id: q.Y for q in T.part_list}; self.textured = textured; self.b_references.setChecked(not textured); self.b_textures.setChecked(textured); self.hidden_items &= set(self.X)
+            T, self.layers, self.X, bindings = r; self.textured = textured; self.b_references.setChecked(not textured); self.b_textures.setChecked(textured); self.hidden_items &= set(self.X)
             if first: self.turn(0)
             if self.current and not p.picture(self.current): self.current = None
-            then and then(); self.after_replay(); self.draw(); self.mode(keep=True); self.save_project()
-            if self.resume: self.resume = False; self.start_moving()
+            then and then()
+            self.after_replay()
+            self.binding_base = self.ready = None; self.rough = False; self.computed = p, shape
+            if bindings is not None:
+                self.exact = bindings[2]
+                self.ready = p, shape, self.X, bindings, p.edits[:p.pos]
+            if not self.resume or not self.reuse_move():
+                self.draw()
+            self.mode(keep=True)
+            self.save_project()
+            if self.resume:
+                self.resume = False
+                if self.moving is None: self.start_moving()
         self.run_job(work, completed)
+    def sync_pictures(self):
+        """Only the picture layers change. Keep the fabric and body bindings."""
+        if self.ready is not None and self.ready[0] is self.p and self.ready[2] is self.X:
+            left, right, exact = self.ready[3]
+            ties = {key: value for key, value in right.items()
+                    if not str(key).startswith('picture:')}
+            self.ready = self.p, self.shape_name(), self.X, (left, self.picture_ties(ties, self.layers, self.skeletons()[1]), exact), self.p.edits[:self.p.pos]
+        self.draw()
+
+    def show_history_state(self):
+        self.show_pictures()
+
+    def restore_step(self, item):
+        target = self.timeline.row(item)
+        if self.busy: return
+        self.keep()
+        self.seek_history(target)
+
     def undo(self):
         self.keep()
-        if self.p and not self.busy and self.p.undo(): self.l_info.setText(txt('Last change undone.')); self.show_pictures()
+        if self.p and not self.busy and self.p.undo(): self.l_info.setText(txt('Undone: {change}', change=tools.describe(self.p.edits[self.p.pos]))); self.show_pictures()
     def redo(self):
         self.keep()
-        if self.p and not self.busy and self.p.redo(): self.l_info.setText(txt('Change restored.')); self.show_pictures()
+        if self.p and not self.busy and self.p.redo(): self.l_info.setText(txt('Restored: {change}', change=tools.describe(self.p.edits[self.p.pos - 1]))); self.show_pictures()
     def show_pictures(self, only=None):
         """Put the pictures back on the garment shown. only: the one that changed; those it covers may change height, so its neighbours follow."""
-        self.to_rest(); p = self.p; before = self.layers; self.layers = {}
+        p = self.p; before = self.layers; self.layers = {}
         for q in p.images:
             old = before.get(q['id'])
             if old and old.q == q and only != q['id'] and getattr(old, 'level', 0) == p.level(q): self.layers[q['id']] = old; continue
             l = self.layers[q['id']] = p.layer(q)
             if l: l.level = p.level(q); p.dress(l)
         if self.current and not p.picture(self.current): self.current = None
-        self.draw(); self.mode(keep=True); self.save_project()
+        self.sync_pictures()
+        self.mode(keep=True)
+        self.save_project()
 
     # ----- drawing
     def _skin(self): k = self.p.T.src_view; return k['P'], k['T']
@@ -200,7 +247,12 @@ class MainWindow(FromMod, Window):
     def start_moving(self): self.keep(); super().start_moving()
     def draw_moving(self): self.v2.frame = None; super().draw_moving()
     def _followers(self, p, f, X, races, quick):
-        left, right, exact = super()._followers(p, f, X, races, quick); b = motion.Skeleton.of(races[1]); return left, right | {'picture:' + i: motion.Moving(l.P, l.N, l.names, l.W, b) for i, l in self.layers.items() if l}, exact
+        left, right, exact = super()._followers(p, f, X, races, quick)
+        return left, self.picture_ties(right, self.layers, races[1]), exact
+
+    def picture_ties(self, right, layers, race):
+        b = motion.Skeleton.of(race)
+        return right | {'picture:' + i: motion.Moving(l.P, l.N, l.names, l.W, b) for i, l in layers.items() if l}
 
     # ----- pictures
     def _new(self, f):
@@ -242,17 +294,21 @@ class MainWindow(FromMod, Window):
         """A change under way: shown at once, kept as soon as the hand stops."""
         q = self.draft or self.p.picture(self.current)
         if not q or self.busy: return
-        self.to_rest(); q = {**q, **k}; self.draft = q; self.draft_what = what; old = self.layers.get(q['id']); l = self.p.layer(q); self.layers[q['id']] = l
+        q = {**q, **k}; self.draft = q; self.draft_what = what; old = self.layers.get(q['id']); l = self.p.layer(q); self.layers[q['id']] = l
         if l: same = old and old.texture and all(old.q[n] == q[n] for n in ('file', 'flip', 'opacity', 'soft', 'folds')); l.texture = old.texture if same else project.look(q)
-        self.draw(); self.settle_timer.start(wait) if wait else self.settle_timer.stop()
+        self.sync_pictures(); self.settle_timer.start(wait) if wait else self.settle_timer.stop()
     def keep(self):
         """Keep the change under way."""
         self.settle_timer.stop(); q, self.draft = self.draft, None
         if q and self.p and self.p.picture(q['id']) and q != self.p.picture(q['id']):
             quiet = self.draft_what in ('size', 'angle', 'opacity', 'folds'); images = [q if o['id'] == q['id'] else o for o in self.p.images]; self.p.record(self.draft_what, q, images); l = self.layers.get(q['id'])
-            if quiet and l: self.p.dress(l); l.level = self.p.level(q); self.draw(); self._count_steps(); self.save_project()       # the settings stay where they are, under the mouse
+            if quiet and l: self.p.dress(l); l.level = self.p.level(q); self.sync_pictures(); self._count_steps(); self.save_project()       # the settings stay where they are, under the mouse
             else: self.show_pictures(q['id'])
-    def _count_steps(self): b = getattr(self, 'b_steps', None); b and (b.setText(txt('Changes made') + f' ({self.p.pos})'), b.setEnabled(bool(self.p.pos)))
+    def _count_steps(self):
+        self.displayed_steps = None
+        self.update_history()
+        b = getattr(self, 'b_steps', None); b and (b.setText(txt('Changes made') + f' ({self.p.pos})'), b.setEnabled(bool(self.p.pos)))
+    def change_title(self, op): return tools.describe(op)
     def history_button(self): self.b_steps = make_button(txt('Changes made') + f' ({self.p.pos})', self.history); self.b_steps.setEnabled(bool(self.p.pos)); return self.b_steps
     def hold(self, what, id, start, now, done):
         """The mouse holds a picture, a corner or the round handle."""

@@ -11,10 +11,15 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 ### Added
 
 - “Duplicate” next to each project: a second project with the same corrections, to try others without changing the first one.
+- History, on the left of the workshop: click a step to go back to it, or to restore it.
 
 ### Fixed
 
 - 3D preview: the textures taken from the game are found even when the game folder is not saved in the settings.
+
+### Changed
+
+- Animations go on while you change a picture.
 
 ## [0.1.0] - 2026-12-28
 

@@ -1,5 +1,13 @@
 """Translations: English text -> (French, German). Checked by check_texts.py."""
 TEXTS = {
+    'History': ('Historique', 'Verlauf'),
+    'Depth': ('Profondeur', 'Tiefe'),
+    'Height': ('Hauteur', 'Höhe'),
+    'Initial outfit': ('Tenue initiale', 'Ausgangsoutfit'),
+    'Reuse values': ('Reprendre les valeurs', 'Werte übernehmen'),
+    'Apply adds a new correction.': ('Appliquer ajoute une retouche à la précédente.', 'Anwenden fügt eine Korrektur hinzu.'),
+    'Undone: {change}': ('Annulé · {change}', 'Rückgängig · {change}'),
+    'Restored: {change}': ('Rétabli · {change}', 'Wiederhergestellt · {change}'),
     'Lalafell': ('Lalafell', 'Lalafell'),
     'The game folder is not the right one. Choose the folder that contains “game” and “boot”.': ('Ce n’est pas le bon dossier du jeu. Choisis celui qui contient « game » et « boot ».', 'Das ist nicht der richtige Spielordner. Wähle den Ordner, der „game“ und „boot“ enthält.'),
     'This folder does not exist: {folder}': ('Ce dossier n’existe pas : {folder}', 'Dieser Ordner existiert nicht: {folder}'),
