@@ -10,6 +10,7 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 ### Fixed
 
 - Leaving the outfit page during an animation, to create a pack for example, no longer leaves the outfit frozen in its last pose.
+- Models that hold two different addresses for their data are read like in the game, and no longer stop the program with an error (“index … is out of bounds”).
 
 ## [0.3.0] - 2026-12-29
 
